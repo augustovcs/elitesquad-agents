@@ -1,0 +1,11 @@
+{
+  "name": "elitesquad",
+  "owner": { "name": "Augusto Viegas" },
+  "plugins": [
+    {
+      "name": "elitesquad-agents",
+      "source": "./",
+      "description": "Special-forces orchestration of Claude Code agents in git worktrees."
+    }
+  ]
+}
