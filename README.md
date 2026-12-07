@@ -149,3 +149,7 @@ Each prints `... selftest ok`.
 
 Version 0.1.0. The scripts and the Guard pass their self-tests. A full Mission has not run end to end yet; the first
 real run will tune the prompts.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

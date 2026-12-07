@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "description": "Special-forces orchestration for software development: a Conductor runs squads of Claude Code agents in git worktrees, with ADR-driven missions, adversarial review, a shared build queue and a mandatory modular-monolith architecture.",
   "author": { "name": "Augusto Viegas", "url": "https://github.com/augustovcs" },
+  "license": "MIT",
   "repository": "https://github.com/augustovcs/elitesquad-agents",
   "keywords": ["orchestration", "multi-agent", "worktrees", "workflow", "adr", "architecture"]
 }
