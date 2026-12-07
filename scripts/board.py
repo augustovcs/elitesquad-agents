@@ -3,7 +3,8 @@
 Usage:
   python board.py open <contract.json>       reserve globs, create foundation and Squad worktrees
   python board.py rebase <mission>           move every Squad worktree onto the main branch (after the foundation)
-  python board.py collect <mission> <unit>   checkpoint a worktree and write its patch against main
+  python board.py collect <mission> <unit>   checkpoint a worktree; print its branch and changed files
+                                             (integrate with: git merge --squash <branch>, then commit 3-5 files at a time)
   python board.py close <mission>            release reservations and forget the Mission
   python board.py status                     print the board
   python board.py selftest
@@ -140,10 +141,9 @@ def cmd_collect(m, uid):
     git("add", "-A", "--", ".", *[f":!{rel}" for rel in info["links"]], cwd=wt)
     if git("status", "--porcelain", cwd=wt).strip():
         git("commit", "-q", "-m", f"checkpoint: {uid.lower()} collect", cwd=wt)
-    out = HOME / Path(info["repo"]).name / m / "patches" / f"{uid.lower()}.patch"
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(git("diff", "--binary", f"{info['mainBranch']}...{u['branch']}", cwd=info["repo"]), encoding="utf-8")
-    print(out)
+    files = git("diff", "--name-only", f"{info['mainBranch']}...{u['branch']}", cwd=info["repo"]).split()
+    print(json.dumps({"branch": u["branch"], "files": files}, indent=2))
+    return u["branch"], files
 
 
 def cmd_close(m):
@@ -181,9 +181,11 @@ def selftest():
         (Path(tmp) / "m1-S1" / "b.txt").write_text("b")
         git("config", "user.name", "t", cwd=repo)
         git("config", "user.email", "t@t", cwd=repo)
-        cmd_collect("m1", "S1")
-        patch = HOME / "repo" / "m1" / "patches" / "s1.patch"
-        assert "b.txt" in patch.read_text(), "patch carries the Squad change"
+        branch, files = cmd_collect("m1", "S1")
+        assert files == ["b.txt"], "collect lists the Squad change"
+        git("merge", "--squash", branch, cwd=repo)
+        git("commit", "-q", "-m", "squad s1", "--", "b.txt", cwd=repo)
+        assert (repo / "b.txt").exists(), "squash merge brings the Squad change to main"
         cmd_close("m1")
         assert "m1" not in load()["missions"]
         cmd_open(contract("m2", "S2b", ["server/Groups/Rules/**"]))

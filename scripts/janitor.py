@@ -29,16 +29,26 @@ def unlink(p):
 def clean(m, delete_branches=False):
     info = board.mission(m)
     repo = info["repo"]
-    for u in info["units"].values():
+    listed = board.git("worktree", "list", "--porcelain", cwd=repo)
+    registered = {os.path.normcase(os.path.abspath(line[9:])) for line in listed.splitlines() if line.startswith("worktree ")}
+    failed = []
+    for uid, u in info["units"].items():
         wt = Path(u["worktree"])
         for rel in info["links"]:
             unlink(wt / rel)
-        if wt.exists():
-            board.git("worktree", "remove", "--force", str(wt), cwd=repo)
+        if os.path.normcase(os.path.abspath(wt)) in registered:
+            r = subprocess.run(["git", "worktree", "remove", "--force", str(wt)], cwd=repo, capture_output=True, text=True)
+            if r.returncode:
+                failed.append(f"{uid}: {r.stderr.strip()} (close any shell or editor open inside {wt})")
+        elif wt.exists():
+            failed.append(f"{uid}: {wt} exists but is not a git worktree; left untouched")
         if delete_branches:
             subprocess.run(["git", "branch", "-D", u["branch"]], cwd=repo, capture_output=True)
     board.git("worktree", "prune", cwd=repo)
-    print(f"cleaned {len(info['units'])} worktrees of {m}")
+    print(f"cleaned {len(info['units']) - len(failed)} of {len(info['units'])} worktrees of {m}")
+    for f in failed:
+        print("  not cleaned:", f, file=sys.stderr)
+    return not failed
 
 
 def selftest():
@@ -71,6 +81,6 @@ if __name__ == "__main__":
     if a[:1] == ["selftest"]:
         selftest()
     elif a:
-        clean(a[0], "--delete-branches" in a)
+        sys.exit(0 if clean(a[0], "--delete-branches" in a) else 1)
     else:
         sys.exit(__doc__)
