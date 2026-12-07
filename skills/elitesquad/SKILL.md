@@ -46,16 +46,17 @@ agent prompts: [references/roster.md](references/roster.md).
       Squad worktrees. A conflict with another open Mission comes back as a list: move those items to the end of the
       backlog (replan), never wait idle.
    3. Run the foundation: `Workflow({name: "elitesquad-agents:mission", args: {phase: "foundation", contract,
-      profile, pluginRoot, stateDir}})` (Sappers), review its summary, `board.py collect <mission> foundation`, apply
-      the patch and commit it to main in 3 to 5 file commits, then `board.py rebase <mission>` so every Squad worktree
-      starts from it.
+      profile, pluginRoot, stateDir}})` (Sappers), review its summary, `board.py collect <mission> foundation`
+      (prints the branch and its files), `git merge --squash <branch>` in the main checkout, commit 3 to 5 files at a
+      time with `git commit -m "..." -- <paths>`, then `board.py rebase <mission>` so every Squad worktree starts from
+      it. Never integrate with patch files: line endings break them on Windows.
    4. Launch one Workflow per Wing: `Workflow({name: "elitesquad-agents:mission", args: {contract, wing: "A",
       profile, pluginRoot, stateDir}})`. `pluginRoot` is this plugin's folder; `stateDir` is the Mission folder.
       Wings split by **area** (Wing A: billing; Wing B: reports), not for speed. Each Wing runs at most 10 agents at
       once (measured cap). Several Missions may run at the same time; they share the Board and the queues.
    5. Follow the Wings through `log()` lines and short summaries. Full output stays on disk; read it only when needed.
-   6. When a Wing returns, apply each Squad (`board.py collect <mission> <squad>` prints the patch path), run the touched
-      gate parts, and commit following the Extractor's commit plan: 3 to 5 files per commit, Conventional Commits.
+   6. When a Wing returns, integrate one Squad at a time (`board.py collect <mission> <squad>`,
+      then `git merge --squash <branch>`; a conflict is resolved by you, never by an agent), run the touched gate parts, and commit following the Extractor's commit plan: 3 to 5 files per commit, Conventional Commits.
    7. Full gate once at the end (announce it one line before), Extractor's CHANGELOG and tag, then
       `python ${CLAUDE_PLUGIN_ROOT}/scripts/janitor.py <mission>` and `board.py close <mission>`.
 6. **Report** what now works, what the user must test by hand, and the deploy line. Never deploy.

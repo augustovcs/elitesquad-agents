@@ -22,9 +22,10 @@ def norm(p):
     return os.path.normcase(os.path.abspath(p)).replace("\\", "/")
 
 
-def inside(path, root):
+def inside(path, root, shown):
+    """Compare case-insensitively on Windows, report the path as the agent wrote it."""
     root = norm(root).rstrip("/") + "/"
-    return path.startswith(root), path[len(root):]
+    return path.startswith(root), shown[len(root):]
 
 
 def verdict(event, active):
@@ -35,7 +36,8 @@ def verdict(event, active):
     target = tin.get("file_path") or tin.get("notebook_path")
     if not target:
         return None
-    path = norm(os.path.join(event.get("cwd") or ".", target))
+    shown = os.path.abspath(os.path.join(event.get("cwd") or ".", target)).replace("\\", "/")
+    path = norm(shown)
     if path.startswith(norm(HOME).rstrip("/") + "/"):
         return None
     cls = (event.get("agent_type") or "").split(":")[-1]
@@ -44,17 +46,17 @@ def verdict(event, active):
         if cls in READ_ONLY:
             return f"{cls} is read-only in Mission {m}: report the change, the owner Operator makes it."
         for uid, u in info["units"].items():
-            hit, rel = inside(path, u["worktree"])
+            hit, rel = inside(path, u["worktree"], shown)
             if hit:
-                if any(fnmatch.fnmatch(rel, g) for g in u["globs"]):
+                if any(fnmatch.fnmatch(rel.lower(), g.lower()) for g in u["globs"]):
                     return None
-                if adr and fnmatch.fnmatch(rel, f"{adr}/map-adr*.md"):
+                if adr and fnmatch.fnmatch(rel.lower(), f"{adr}/map-adr*.md".lower()):
                     return None
                 return (f"{rel} is outside unit {uid} of Mission {m} (globs: {', '.join(u['globs'])}). "
                         "Report it as a followup; the Conductor moves it to the right Squad or to the foundation.")
-        hit, rel = inside(path, info["repo"])
+        hit, rel = inside(path, info["repo"], shown)
         if hit:
-            if cls == "pathfinder" and adr and rel.startswith(adr + "/"):
+            if cls == "pathfinder" and adr and rel.lower().startswith(adr.lower() + "/"):
                 return None
             return (f"The main checkout of {info['repo']} belongs to the Conductor while Mission {m} is open. "
                     "Work only in your worktree.")
@@ -83,7 +85,7 @@ def selftest():
         return {"agent_id": agent, "agent_type": cls, "cwd": tmp, "tool_input": {"file_path": path}}
 
     assert verdict(ev(f"{wt}/server/Groups/Group.cs"), active) is None, "own glob allowed"
-    assert verdict(ev(f"{wt}/server/Program.cs"), active), "outside glob blocked"
+    assert "server/Program.cs" in verdict(ev(f"{wt}/server/Program.cs"), active), "outside glob blocked, path shown as written"
     assert verdict(ev(f"{wt}/docs/adr/078-x/map-adr078.md"), active) is None, "map allowed"
     assert verdict(ev(f"{repo}/server/Groups/Group.cs"), active), "main checkout blocked"
     assert verdict(ev(f"{repo}/server/x.cs", agent=None), active) is None, "Conductor never blocked"
