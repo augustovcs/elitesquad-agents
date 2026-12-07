@@ -1,6 +1,9 @@
 {
   "name": "elitesquad",
-  "owner": { "name": "Augusto Viegas" },
+  "owner": {
+    "name": "Augusto Viegas"
+  },
+  "description": "elitesquad-agents: special-forces squads of Claude Code agents for software development.",
   "plugins": [
     {
       "name": "elitesquad-agents",
