@@ -1,7 +1,8 @@
 """Machine-wide queues with N slots (BuildQueue = "build" with 2, Infiltrator = "chrome" with 1).
 
 Usage:
-  python slots.py run <name> <slots> -- <command ...>   wait for a slot, run, free the slot (exit code passes through)
+  python slots.py run <name> <slots> -- <command ...>   wait for a slot, run, free the slot (exit code passes through);
+                                                        prints "ok" or only the failing lines, full log on disk
   python slots.py acquire <name> <slots> [ttl_seconds]  wait for a slot, print a token (for work outside one command)
   python slots.py release <name> <token>
   python slots.py selftest
@@ -63,12 +64,25 @@ def hold(name, slots, ttl=1800):
         time.sleep(0.5)
 
 
+def brief(out, limit=40):
+    """Lines that name an error or failure (first `limit`), else the last `limit` lines."""
+    lines = out.splitlines()
+    hits = [ln for ln in lines if any(w in ln.lower() for w in ("error", "fail", "exception"))]
+    return "\n".join(hits[:limit] or lines[-limit:])
+
+
 def run(name, slots, cmd):
+    """Green prints "ok", red prints the failing lines; the full output goes to a log file, never to the agent."""
     f, _ = hold(name, slots)
     try:
-        return subprocess.run(cmd, shell=len(cmd) == 1).returncode
+        r = subprocess.run(cmd, shell=len(cmd) == 1, capture_output=True, text=True, errors="replace")
     finally:
         f.close()
+    out = (r.stdout or "") + (r.stderr or "")
+    log = slot_dir(name) / f"last-{os.getpid()}.log"
+    log.write_text(out, encoding="utf-8")
+    print("ok" if r.returncode == 0 else f"{brief(out)}\n(exit {r.returncode}; full log: {log})")
+    return r.returncode
 
 
 def acquire(name, slots, ttl=1800):
@@ -113,6 +127,9 @@ def selftest():
         waiter.join(5)
         assert got, "released slot must be taken"
         release("chrome", got[0])
+        noisy = "\n".join(f"line {i}" for i in range(500)) + "\nerror CS1002: ; expected\n"
+        assert brief(noisy) == "error CS1002: ; expected", "red output keeps only the failing line"
+        assert brief("a\nb\nc", 2) == "b\nc", "no error word: tail"
     print("queue selftest ok")
 
 
