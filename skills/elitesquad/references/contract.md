@@ -35,6 +35,7 @@ Overwatch `adr` lens all read it. A Wing gets the same Contract with only its Sq
 {
   "mission": "adr-012-invoices",
   "repo": "C:/work/acme-erp",
+  "mainBranch": "main",
   "adr": "docs/adr/012-billing-invoices",
   "approved": "2026-12-07",
   "foundation": {
