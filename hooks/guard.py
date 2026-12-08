@@ -1,7 +1,7 @@
 """Guard: PreToolUse hook that keeps subagents inside their Mission Contract.
 
 Rules, only while a Mission is open on the board (scripts/board.py) and only for subagents (input has agent_id):
-  1. Read-only classes (overwatch, red-cell, infiltrator, extractor, pathfinder outside the ADR folder) never edit code.
+  1. Read-only classes (overwatch, red-cell, infiltrator, pathfinder outside the ADR folder) never edit code.
   2. A file inside a Squad or foundation worktree must match that unit's globs (or the Mission's map file).
   3. The main checkout of a repository with an open Mission is the Conductor's only.
 The main session is never blocked. Exit 2 blocks and the stderr text is the reason the agent sees.
@@ -15,7 +15,7 @@ import tempfile
 from pathlib import Path
 
 HOME = Path(os.environ.get("ELITESQUAD_HOME", Path.home() / ".claude" / "elitesquad"))
-READ_ONLY = {"overwatch", "red-cell", "infiltrator", "extractor"}
+READ_ONLY = {"overwatch", "red-cell", "infiltrator"}
 
 
 def norm(p):
